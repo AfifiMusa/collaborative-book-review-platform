@@ -1,0 +1,10 @@
+<?php require 'config.php'; if (logged_in()) redirect('index.php');
+$error='';
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+ csrf_check(); $name=trim((string)($_POST['name']??'')); $email=trim((string)($_POST['email']??'')); $username=trim((string)($_POST['username']??'')); $password=(string)($_POST['password']??'');
+ if (mb_strlen($name)<2 || mb_strlen($name)>120 || !filter_var($email,FILTER_VALIDATE_EMAIL) || !preg_match('/^[A-Za-z0-9_]{3,60}$/',$username) || strlen($password)<8) $error='Enter a valid name, email, username (3–60 letters/numbers/underscores), and password (8+ characters).';
+ else { try { $pdo->beginTransaction(); $s=$pdo->prepare('INSERT INTO maklumat_pengguna (nama,email) VALUES (?,?)'); $s->execute([$name,$email]); $id=(int)$pdo->lastInsertId(); $s=$pdo->prepare('INSERT INTO `Login` (username,user_password,id_pembaca) VALUES (?,?,?)'); $s->execute([$username,password_hash($password,PASSWORD_DEFAULT),$id]); $pdo->commit(); flash('Account created. Please log in.'); redirect('login.php'); } catch (PDOException $ex) { if ($pdo->inTransaction()) $pdo->rollBack(); $error='Email or username already exists, or a database error occurred.'; } }
+}
+$title='Create Account'; require 'header.php'; ?>
+<section class="auth-card"><p class="eyebrow">JOIN THE LIBRARY</p><h1>Create an account</h1><p>Save your reviews and discover new books.</p><?php if ($error): ?><p class="error"><?=e($error)?></p><?php endif; ?><form method="post" class="form"><input type="hidden" name="csrf" value="<?=e(csrf_token())?>"><label>Full name or pen name<input name="name" maxlength="120" required value="<?=e($_POST['name']??'')?>"></label><label>Email<input name="email" type="email" maxlength="190" required value="<?=e($_POST['email']??'')?>"></label><label>Username<input name="username" pattern="[A-Za-z0-9_]{3,60}" maxlength="60" required value="<?=e($_POST['username']??'')?>"></label><label>Password<input name="password" type="password" minlength="8" required></label><button type="submit">Create Account</button></form><p>Already registered? <a href="login.php">Log in</a></p></section>
+<?php require 'footer.php'; ?>
